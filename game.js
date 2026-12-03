@@ -36,18 +36,36 @@
     { x: 2340, y: 443, w: 34, h: 32 },
     { x: 2850, y: 443, w: 34, h: 32 },
   ];
-  const keys = { left: false, right: false, jump: false };
+  const enemySpots = [
+    { x: 930, y: 441, minX: 820, maxX: 1250, direction: 1 },
+    { x: 1640, y: 441, minX: 1420, maxX: 1920, direction: -1 },
+    { x: 2260, y: 441, minX: 2090, maxX: 2600, direction: 1 },
+    { x: 2800, y: 441, minX: 2620, maxX: 2990, direction: -1 },
+  ];
+  const keys = { left: false, right: false, jump: false, fire: false };
   let player;
   let coins;
+  let enemies;
+  let bullets;
+  let facing;
+  let shootCooldown;
   let lives;
   let cameraX;
   let won;
   let lastTime = 0;
   let elapsed = 0;
+  let audioContext = null;
+  let bgmTimer = null;
+  let bgmStep = 0;
+  let bgmEnabled = false;
 
   function reset() {
     player = { x: 70, y: 400, w: 30, h: 42, vx: 0, vy: 0, grounded: false, invulnerable: 0 };
     coins = coinSpots.map(([x, y]) => ({ x, y, collected: false }));
+    enemies = enemySpots.map((enemy) => ({ ...enemy, w: 38, h: 34, alive: true }));
+    bullets = [];
+    facing = 1;
+    shootCooldown = 0;
     lives = 3;
     cameraX = 0;
     won = false;
@@ -76,11 +94,27 @@
     player.invulnerable = 1.4;
   }
 
+  function shoot() {
+    if (shootCooldown > 0) return;
+    bullets.push({
+      x: player.x + (facing > 0 ? player.w : -10),
+      y: player.y + 20,
+      w: 16,
+      h: 6,
+      vx: 8 * facing,
+      life: 1,
+    });
+    shootCooldown = 0.28;
+  }
+
   function update(dt) {
     if (won) return;
     elapsed += dt;
+    shootCooldown = Math.max(0, shootCooldown - dt);
     const speed = 3.8;
     player.vx = (Number(keys.right) - Number(keys.left)) * speed;
+    if (player.vx !== 0) facing = player.vx > 0 ? 1 : -1;
+    if (keys.fire) shoot();
     if (keys.jump && player.grounded) {
       player.vy = -11.2;
       player.grounded = false;
@@ -106,6 +140,30 @@
     for (const hazard of hazards) {
       if (overlaps(player, hazard)) hurt();
     }
+    for (const enemy of enemies) {
+      if (!enemy.alive) continue;
+      enemy.x += enemy.direction * 0.9;
+      if (enemy.x <= enemy.minX || enemy.x + enemy.w >= enemy.maxX) {
+        enemy.direction *= -1;
+        enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - enemy.w, enemy.x));
+      }
+      if (overlaps(player, enemy)) hurt();
+    }
+    for (const bullet of bullets) {
+      bullet.x += bullet.vx;
+      bullet.life -= dt;
+      for (const enemy of enemies) {
+        if (enemy.alive && overlaps(bullet, enemy)) {
+          enemy.alive = false;
+          bullet.life = 0;
+        }
+      }
+    }
+    bullets = bullets.filter((bullet) =>
+      bullet.life > 0 &&
+      bullet.x + bullet.w >= 0 &&
+      bullet.x <= WORLD_WIDTH
+    );
     if (player.y > HEIGHT + 50) hurt();
     if (player.invulnerable > 0) player.invulnerable = Math.max(0, player.invulnerable - dt);
 
@@ -232,6 +290,37 @@
     ctx.fillRect(x + 7, hazard.y + hazard.h - 4, 6, 3);
   }
 
+  function drawEnemy(enemy) {
+    if (!enemy.alive) return;
+    const x = enemy.x - cameraX;
+    if (x + enemy.w < 0 || x > WIDTH) return;
+    ctx.fillStyle = "rgba(37, 57, 57, .18)";
+    ctx.beginPath();
+    ctx.ellipse(x + enemy.w / 2, enemy.y + enemy.h + 3, 17, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#6e78b8";
+    ctx.beginPath();
+    ctx.moveTo(x + 4, enemy.y + enemy.h);
+    ctx.quadraticCurveTo(x, enemy.y + 10, x + 19, enemy.y + 5);
+    ctx.quadraticCurveTo(x + 38, enemy.y + 10, x + 34, enemy.y + enemy.h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#303957";
+    ctx.fillRect(x + 9, enemy.y + 14, 4, 4);
+    ctx.fillRect(x + 25, enemy.y + 14, 4, 4);
+    ctx.fillStyle = "#aab1df";
+    ctx.fillRect(x + 7, enemy.y + 8, 8, 3);
+  }
+
+  function drawBullet(bullet) {
+    const x = bullet.x - cameraX;
+    if (x + bullet.w < 0 || x > WIDTH) return;
+    ctx.fillStyle = "rgba(255, 202, 69, .28)";
+    ctx.fillRect(x - 4, bullet.y - 4, bullet.w + 8, bullet.h + 8);
+    ctx.fillStyle = "#ffca45";
+    roundedRect(x, bullet.y, bullet.w, bullet.h, 3);
+  }
+
   function drawGoal() {
     const x = WORLD_WIDTH - 116 - cameraX;
     ctx.fillStyle = "#f0eee3";
@@ -279,6 +368,8 @@
     for (const platform of platforms) drawPlatform(platform);
     for (const coin of coins) drawCoin(coin);
     for (const hazard of hazards) drawHazard(hazard);
+    for (const enemy of enemies) drawEnemy(enemy);
+    for (const bullet of bullets) drawBullet(bullet);
     drawGoal();
     drawPlayer();
   }
@@ -291,10 +382,46 @@
     requestAnimationFrame(frame);
   }
 
+  function playTone(frequency, duration, volume) {
+    if (!audioContext || !bgmEnabled) return;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+    oscillator.type = "triangle";
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  }
+
+  function startBgm() {
+    if (bgmTimer) return;
+    if (!audioContext) audioContext = new AudioContext();
+    audioContext.resume();
+    bgmEnabled = true;
+    const melody = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+    const bass = [130.81, 130.81, 146.83, 146.83];
+    bgmTimer = window.setInterval(() => {
+      playTone(melody[bgmStep % melody.length], 0.18, 0.018);
+      if (bgmStep % 4 === 0) playTone(bass[(bgmStep / 4) % bass.length], 0.34, 0.024);
+      bgmStep += 1;
+    }, 220);
+  }
+
+  function stopBgm() {
+    bgmEnabled = false;
+    window.clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+
   function setKey(key, pressed) {
     if (key === "ArrowLeft" || key === "a" || key === "A") keys.left = pressed;
     if (key === "ArrowRight" || key === "d" || key === "D") keys.right = pressed;
     if (key === " " || key === "ArrowUp" || key === "w" || key === "W") keys.jump = pressed;
+    if (key === "x" || key === "X" || key === "Shift") keys.fire = pressed;
   }
 
   window.addEventListener("keydown", (event) => {
@@ -306,6 +433,7 @@
     keys.left = false;
     keys.right = false;
     keys.jump = false;
+    keys.fire = false;
   });
 
   document.querySelectorAll("[data-control]").forEach((button) => {
@@ -321,6 +449,17 @@
     button.addEventListener("lostpointercapture", release);
   });
 
+  document.querySelector("#bgm-button").addEventListener("click", () => {
+    if (bgmEnabled) {
+      stopBgm();
+      document.querySelector("#bgm-label").textContent = "BGM OFF";
+      document.querySelector("#bgm-button").setAttribute("aria-label", "BGMを再生");
+    } else {
+      startBgm();
+      document.querySelector("#bgm-label").textContent = "BGM ON";
+      document.querySelector("#bgm-button").setAttribute("aria-label", "BGMを停止");
+    }
+  });
   document.querySelector("#restart-button").addEventListener("click", reset);
   document.querySelector("#play-again").addEventListener("click", reset);
   reset();

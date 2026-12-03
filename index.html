@@ -16,9 +16,14 @@
           <span>SKYBOUND</span>
         </a>
         <p class="topbar-note">小さな冒険、大きな空。</p>
-        <button class="sound-button" id="restart-button" type="button" aria-label="最初からやり直す">
-          <span aria-hidden="true">↻</span> <span class="restart-label">やり直す</span>
-        </button>
+        <div class="topbar-actions">
+          <button class="sound-button" id="bgm-button" type="button" aria-label="BGMを再生">
+            <span aria-hidden="true">♪</span> <span id="bgm-label">BGM OFF</span>
+          </button>
+          <button class="sound-button" id="restart-button" type="button" aria-label="最初からやり直す">
+            <span aria-hidden="true">↻</span> <span class="restart-label">やり直す</span>
+          </button>
+        </div>
       </header>
 
       <section class="game-card" aria-label="ゲーム画面">
@@ -39,6 +44,8 @@
             <span class="hint-key">←</span><span class="hint-key">→</span>で移動
             <span class="hint-separator">·</span>
             <span class="hint-key">SPACE</span>でジャンプ
+            <span class="hint-separator">·</span>
+            <span class="hint-key">X</span>でショット
           </div>
           <div class="game-message" id="game-message" hidden>
             <span class="message-kicker">STAGE 01 CLEAR</span>
@@ -50,7 +57,7 @@
 
         <div class="game-footer">
           <span><span class="footer-dot"></span> ゴールをめざそう</span>
-          <span class="desktop-controls">移動 <kbd>←</kbd> <kbd>→</kbd> <span class="control-gap"></span> ジャンプ <kbd>SPACE</kbd></span>
+          <span class="desktop-controls">移動 <kbd>←</kbd> <kbd>→</kbd> <span class="control-gap"></span> ジャンプ <kbd>SPACE</kbd> <span class="control-gap"></span> 攻撃 <kbd>X</kbd></span>
           <span class="touch-note">画面のボタンで操作</span>
         </div>
       </section>
@@ -65,6 +72,7 @@
       <button type="button" data-control="left" aria-label="左へ移動">←</button>
       <button type="button" data-control="right" aria-label="右へ移動">→</button>
       <button type="button" data-control="jump" aria-label="ジャンプ">↑</button>
+      <button type="button" data-control="fire" aria-label="ショット">●</button>
     </div>
   </body>
 </html>

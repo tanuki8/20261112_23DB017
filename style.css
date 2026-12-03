@@ -31,12 +31,13 @@ button { font: inherit; }
   padding: 27px 0 22px;
 }
 
-.topbar, .brand, .sound-button, .game-hud, .hud-item, .game-footer, .page-footer {
+.topbar, .brand, .topbar-actions, .sound-button, .game-hud, .hud-item, .game-footer, .page-footer {
   display: flex;
   align-items: center;
 }
 
 .topbar { height: 40px; justify-content: space-between; margin-bottom: 23px; }
+.topbar-actions { gap: 8px; }
 .brand { gap: 10px; color: #f4f6fa; text-decoration: none; font-size: 15px; font-weight: 800; letter-spacing: .16em; }
 .brand-mark { color: var(--lime); font-size: 22px; line-height: 1; }
 .topbar-note { margin: 0; color: #9ba8ba; font-size: 12px; letter-spacing: .07em; }
@@ -92,9 +93,10 @@ kbd { display: inline-block; min-width: 23px; margin-left: 4px; padding: 3px 5px
   .desktop-controls { display: none; }
   .touch-note { display: inline; }
   .page-footer { font-size: 8px; }
-  .touch-controls { position: fixed; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); left: 0; display: flex; justify-content: space-between; padding: 0 19px; pointer-events: none; }
+  .touch-controls { position: fixed; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); left: 0; display: grid; grid-template-columns: 54px 54px 54px 54px; justify-content: space-between; padding: 0 19px; pointer-events: none; }
   .touch-controls button { width: 54px; height: 54px; border: 1px solid rgba(255,255,255,.32); border-radius: 50%; background: rgba(24, 39, 57, .74); color: white; font-size: 22px; touch-action: none; pointer-events: auto; }
-  .touch-controls button[data-control="jump"] { margin-left: auto; border-color: rgba(200,243,106,.65); color: var(--lime); }
+  .touch-controls button[data-control="jump"] { border-color: rgba(200,243,106,.65); color: var(--lime); }
+  .touch-controls button[data-control="fire"] { border-color: rgba(255,202,69,.75); color: #ffca45; }
 }
 
 @media (max-width: 380px) {
