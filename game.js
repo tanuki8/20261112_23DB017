@@ -3,6 +3,7 @@
   const ctx = canvas.getContext("2d");
   const livesLabel = document.querySelector("#lives");
   const coinsLabel = document.querySelector("#coins");
+  const powerStatus = document.querySelector("#power-status");
   const message = document.querySelector("#game-message");
   const startHint = document.querySelector("#start-hint");
 
@@ -42,11 +43,19 @@
     { x: 2260, y: 441, minX: 2090, maxX: 2600, direction: 1 },
     { x: 2800, y: 441, minX: 2620, maxX: 2990, direction: -1 },
   ];
+  const itemSpots = [
+    { x: 760, y: 438, type: "heart" },
+    { x: 1350, y: 438, type: "rapid" },
+    { x: 2030, y: 438, type: "heart" },
+    { x: 2560, y: 438, type: "rapid" },
+  ];
   const keys = { left: false, right: false, jump: false, fire: false };
   let player;
   let coins;
   let enemies;
   let bullets;
+  let items;
+  let rapidFireTime;
   let facing;
   let shootCooldown;
   let lives;
@@ -63,14 +72,17 @@
     player = { x: 70, y: 400, w: 30, h: 42, vx: 0, vy: 0, grounded: false, invulnerable: 0 };
     coins = coinSpots.map(([x, y]) => ({ x, y, collected: false }));
     enemies = enemySpots.map((enemy) => ({ ...enemy, w: 38, h: 34, alive: true }));
+    items = itemSpots.map((item) => ({ ...item, w: 28, h: 28, collected: false }));
     bullets = [];
     facing = 1;
     shootCooldown = 0;
+    rapidFireTime = 0;
     lives = 3;
     cameraX = 0;
     won = false;
     livesLabel.textContent = `× ${lives}`;
     coinsLabel.textContent = `0 / ${coins.length}`;
+    powerStatus.textContent = "アイテムなし";
     message.hidden = true;
     startHint.hidden = false;
   }
@@ -104,13 +116,15 @@
       vx: 8 * facing,
       life: 1,
     });
-    shootCooldown = 0.28;
+    shootCooldown = rapidFireTime > 0 ? 0.12 : 0.28;
   }
 
   function update(dt) {
     if (won) return;
     elapsed += dt;
     shootCooldown = Math.max(0, shootCooldown - dt);
+    rapidFireTime = Math.max(0, rapidFireTime - dt);
+    if (rapidFireTime === 0) powerStatus.textContent = "アイテムなし";
     const speed = 3.8;
     player.vx = (Number(keys.right) - Number(keys.left)) * speed;
     if (player.vx !== 0) facing = player.vx > 0 ? 1 : -1;
@@ -171,6 +185,20 @@
       if (!coin.collected && overlaps(player, { x: coin.x - 12, y: coin.y - 12, w: 24, h: 24 })) {
         coin.collected = true;
         coinsLabel.textContent = `${coins.filter((item) => item.collected).length} / ${coins.length}`;
+      }
+    }
+    for (const item of items) {
+      if (item.collected) continue;
+      if (overlaps(player, item)) {
+        item.collected = true;
+        if (item.type === "heart") {
+          lives = Math.min(3, lives + 1);
+          livesLabel.textContent = `× ${lives}`;
+          powerStatus.textContent = "ライフ回復";
+        } else {
+          rapidFireTime = 8;
+          powerStatus.textContent = "連射 8秒";
+        }
       }
     }
 
@@ -321,6 +349,41 @@
     roundedRect(x, bullet.y, bullet.w, bullet.h, 3);
   }
 
+  function drawItem(item) {
+    if (item.collected) return;
+    const x = item.x - cameraX;
+    if (x + item.w < 0 || x > WIDTH) return;
+    const bob = Math.sin(elapsed * 4 + item.x) * 3;
+    ctx.save();
+    ctx.translate(x + item.w / 2, item.y + item.h / 2 + bob);
+    if (item.type === "heart") {
+      ctx.fillStyle = "#ff7e83";
+      ctx.beginPath();
+      ctx.moveTo(0, 10);
+      ctx.bezierCurveTo(-14, 2, -12, -9, -4, -10);
+      ctx.bezierCurveTo(0, -11, 3, -7, 0, -3);
+      ctx.bezierCurveTo(-3, -7, 0, -11, 4, -10);
+      ctx.bezierCurveTo(12, -9, 14, 2, 0, 10);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "rgba(255, 202, 69, .24)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffca45";
+      ctx.beginPath();
+      ctx.moveTo(5, -13);
+      ctx.lineTo(-8, 2);
+      ctx.lineTo(-1, 2);
+      ctx.lineTo(-5, 13);
+      ctx.lineTo(9, -4);
+      ctx.lineTo(2, -4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawGoal() {
     const x = WORLD_WIDTH - 116 - cameraX;
     ctx.fillStyle = "#f0eee3";
@@ -368,6 +431,7 @@
     for (const platform of platforms) drawPlatform(platform);
     for (const coin of coins) drawCoin(coin);
     for (const hazard of hazards) drawHazard(hazard);
+    for (const item of items) drawItem(item);
     for (const enemy of enemies) drawEnemy(enemy);
     for (const bullet of bullets) drawBullet(bullet);
     drawGoal();

@@ -48,6 +48,7 @@ button { font: inherit; }
 .game-card { overflow: hidden; border: 1px solid #344256; border-radius: 11px; background: #1b293b; box-shadow: 0 22px 65px rgba(0, 0, 0, .22); }
 .game-hud { height: 54px; justify-content: space-between; padding: 0 23px; color: #dce3ed; background: #1b293b; font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: .05em; }
 .hud-item { gap: 8px; min-width: 85px; }
+.item-status { justify-content: center; min-width: 180px; color: #c8f36a; font-size: 10px; }
 .hud-icon { color: var(--lime); font-size: 14px; }
 .heart { color: #ff7e83; font-size: 17px; }
 .coin-count { justify-content: flex-end; }
@@ -86,6 +87,7 @@ kbd { display: inline-block; min-width: 23px; margin-left: 4px; padding: 3px 5px
   .sound-button { padding: 7px 9px; }
   .game-hud { height: 45px; padding: 0 12px; font-size: 10px; }
   .hud-item { min-width: 58px; }
+  .item-status { min-width: 80px; font-size: 8px; }
   .level-name { gap: 6px; font-size: 9px; }
   .start-hint { bottom: 9px; font-size: 9px; }
   .hint-key { font-size: 8px; }

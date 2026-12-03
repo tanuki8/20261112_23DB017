@@ -38,14 +38,15 @@ python3 -m http.server 8000
 - `platforms`、`coinSpots`、`hazards` がステージ構成のデータです。座標変更時は`draw*`関数と衝突判定の両方へ影響するため、世界座標として整合させます。
 - ゲーム状態は `player`、`coins`、`lives`、`cameraX`、`won`、`elapsed` のローカル変数で管理します。
 - 敵は `enemySpots` から生成し、巡回とプレイヤー衝突を`update(dt)`で処理します。ショットは`bullets`で管理し、衝突した敵を無効化します。
+- アイテムは `itemSpots` から生成します。ハートはライフを回復し、稲妻アイテムは一定時間ショット間隔を短縮します。
 - BGMは外部ファイルを使わず、ユーザー操作後にWeb Audio APIでメロディを生成します。
 - `reset()` はプレイヤー、コイン、ライフ、カメラ、クリア状態とDOM表示を初期化します。リスタート処理を追加・変更する場合はここを起点にします。
 
 ## 主な更新箇所
 
-- ステージの地形、敵、コイン、トラップの配置: `game.js` の `platforms`、`coinSpots`、`hazards`、`enemySpots`
-- プレイヤー移動・ジャンプ・ショット・ダメージ・敵との衝突・ゴール判定: `game.js` の `update(dt)`
-- Canvas上の表示: `game.js` の `drawBackground()`、`drawPlatform()`、`drawCoin()`、`drawHazard()`、`drawEnemy()`、`drawBullet()`、`drawGoal()`、`drawPlayer()`
+- ステージの地形、敵、コイン、トラップ、アイテムの配置: `game.js` の `platforms`、`coinSpots`、`hazards`、`enemySpots`、`itemSpots`
+- プレイヤー移動・ジャンプ・ショット・ダメージ・敵との衝突・アイテム収集・ゴール判定: `game.js` の `update(dt)`
+- Canvas上の表示: `game.js` の `drawBackground()`、`drawPlatform()`、`drawCoin()`、`drawHazard()`、`drawEnemy()`、`drawBullet()`、`drawItem()`、`drawGoal()`、`drawPlayer()`
 - HTML側の要素名を変更した場合は、`game.js` の `document.querySelector(...)`、特に `#lives`、`#coins`、`#game-message`、`#start-hint`、操作ボタンの `data-control` を同時に確認
 - レイアウトやモバイル操作: `style.css`。Canvasはレスポンシブ表示されていますが、内部座標は `960x540` のままです
 
